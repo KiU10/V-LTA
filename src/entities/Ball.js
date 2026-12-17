@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 
 export class Ball {
-  constructor(scene, physics) {
+  constructor(scene, physics, rapier) {
     this.scene = scene;
     this.physics = physics;
+    this.rapier = rapier;
     this.owner = null;
     this.airTime = 0;
     this.mesh = new THREE.Mesh(
@@ -16,16 +17,16 @@ export class Ball {
   }
 
   createPhysics() {
-    const desc = this.physics.RigidBodyDesc.dynamic()
+    const desc = this.rapier.RigidBodyDesc.dynamic()
       .setTranslation(0, .34, 0)
       .setLinearDamping(.18)
       .setAngularDamping(.12)
       .setCanSleep(false);
     this.body = this.physics.createRigidBody(desc);
-    const collider = this.physics.ColliderDesc.ball(.34)
+    const collider = this.rapier.ColliderDesc.ball(.34)
       .setFriction(.72)
       .setRestitution(.62)
-      .setActiveEvents(this.physics.ActiveEvents.COLLISION_EVENTS);
+      .setActiveEvents(this.rapier.ActiveEvents.COLLISION_EVENTS);
     this.physics.createCollider(collider, this.body);
   }
 

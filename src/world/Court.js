@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 
 export class Court {
-  constructor(scene, physics) {
+  constructor(scene, physics, rapier) {
     this.scene = scene;
     this.physics = physics;
+    this.rapier = rapier;
     this.createCourt();
   }
 
@@ -16,8 +17,8 @@ export class Court {
     surface.receiveShadow = true;
     this.scene.add(surface);
 
-    const floorBody = this.physics.createRigidBody(this.physics.RigidBodyDesc.fixed());
-    this.physics.createCollider(this.physics.ColliderDesc.cuboid(13, .15, 8).setTranslation(0, -.15, 0), floorBody);
+    const floorBody = this.physics.createRigidBody(this.rapier.RigidBodyDesc.fixed());
+    this.physics.createCollider(this.rapier.ColliderDesc.cuboid(13, .15, 8).setTranslation(0, -.15, 0), floorBody);
 
     this.createMarkings();
     this.createWalls();
@@ -96,8 +97,8 @@ export class Court {
     }
 
     for (const side of [-1, 1]) {
-      const wallBody = this.physics.createRigidBody(this.physics.RigidBodyDesc.fixed());
-      this.physics.createCollider(this.physics.ColliderDesc.cuboid(.12, 2.25, 8).setTranslation(side * 13.15, 2.25, 0), wallBody);
+      const wallBody = this.physics.createRigidBody(this.rapier.RigidBodyDesc.fixed());
+      this.physics.createCollider(this.rapier.ColliderDesc.cuboid(.12, 2.25, 8).setTranslation(side * 13.15, 2.25, 0), wallBody);
     }
   }
 

@@ -34,20 +34,23 @@ export class Game {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilToneMapping;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
 
     this.input = new InputManager(this.canvas);
-    this.court = new Court(this.scene, this.physics);
+    this.court = new Court(this.scene, this.physics, this.rapier);
     this.createLights();
     this.createTeams();
-    this.ball = new Ball(this.scene, this.physics);
+    this.ball = new Ball(this.scene, this.physics, this.rapier);
     this.ball.initialize();
     this.ai = new TeamAI(this);
     this.cameraSystem = new CameraSystem(this.camera, this.scene);
     this.controlled = this.teams.lime.players[0];
     this.controlled.controlled = true;
     this.bindUI();
+    window.addEventListener('keydown', (event) => {
+      if (event.code === 'Escape' && !this.paused) this.pause();
+    });
     this.resize();
   }
 
@@ -170,6 +173,7 @@ export class Game {
     }
 
     this.input.update(dt);
+    this.hud.updatePower(this.input.shootHeld ? this.input.shootPower : 0);
     this.updateActions();
     this.updateControlledPlayer(dt);
     this.ai.update(dt);
@@ -231,7 +235,10 @@ export class Game {
 
   switchPlayer() {
     const teammates = this.teams.lime.players.filter((player) => !player.isGoalkeeper);
-    teammates.sort((a, b) => a.group.position.distanceTo(this.ball.position()).x - b.group.position.distanceTo(this.ball.position()).x);
+    teammates.sort((a, b) =>
+      a.group.position.distanceTo(this.ball.position()) -
+      b.group.position.distanceTo(this.ball.position())
+    );
     const next = teammates.find((player) => player !== this.controlled) || this.controlled;
     this.controlled.controlled = false;
     this.controlled = next;
