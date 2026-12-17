@@ -166,6 +166,20 @@
 			"command": "for f in dirty-soccer-ball.glb low-poly-soccer-player.glb model.glb meas-cbt-fe-v0.9.3.zip; do stat -c '%n %s bytes' \"$f\"; done; unzip -l meas-cbt-fe-v0.9.3.zip | head -20; git --no-pager status --short --branch",
 			"problemMatcher": [],
 			"group": "build"
+		},
+		{
+			"label": "Parse GLB scene metadata",
+			"type": "shell",
+			"command": "node - <<'NODE'\nconst fs=require('fs');\nfor(const file of ['dirty-soccer-ball.glb','low-poly-soccer-player.glb','model.glb']){\n const b=fs.readFileSync(file);const magic=b.toString('ascii',0,4);const jsonLen=b.readUInt32LE(12);const json=JSON.parse(b.toString('utf8',20,20+jsonLen));\n const meshes=(json.meshes||[]).map(m=>m.name||'<unnamed>').slice(0,20);\n const nodes=(json.nodes||[]).map(n=>n.name||'<unnamed>').slice(0,20);\n console.log(JSON.stringify({file,magic,assets:json.asset,meshes,nodes,meshCount:json.meshes?.length||0,nodeCount:json.nodes?.length||0,sceneCount:json.scenes?.length||0},null,2));\n}\nNODE",
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Store uploaded GLB models locally",
+			"type": "shell",
+			"command": "mkdir -p public/models && cp dirty-soccer-ball.glb public/models/dirty-soccer-ball.glb && cp low-poly-soccer-player.glb public/models/low-poly-soccer-player.glb",
+			"problemMatcher": [],
+			"group": "build"
 		}
 	]
 }
