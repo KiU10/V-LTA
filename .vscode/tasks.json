@@ -159,6 +159,13 @@
 			"isBackground": false,
 			"problemMatcher": [],
 			"group": "test"
+		},
+		{
+			"label": "Inspect uploaded model metadata",
+			"type": "shell",
+			"command": "for f in dirty-soccer-ball.glb low-poly-soccer-player.glb model.glb meas-cbt-fe-v0.9.3.zip; do stat -c '%n %s bytes' \"$f\"; done; unzip -l meas-cbt-fe-v0.9.3.zip | head -20; git --no-pager status --short --branch",
+			"problemMatcher": [],
+			"group": "build"
 		}
 	]
 }
