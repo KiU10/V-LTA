@@ -54,3 +54,9 @@ Build the project and publish the `dist` directory as the Pages artifact. If the
 - [x] Skill-camera transition and skill animation
 - [x] Scoreboard, timer, start, pause, goal, and end states
 - [x] iPad touch controls
+
+## Environment and assets
+
+The arena environment is implemented procedurally in `src/environment/` and is kept separate from gameplay. It uses reusable Three.js materials and geometry for concrete, court markings, cage fencing, goals, buildings, street props and warm lighting.
+
+No external model is declared as a runtime dependency unless it has been downloaded locally and its dimensions, license and scene compatibility are verified. The curated Mint and itch source pages were reviewed as candidate libraries, but no GLB was downloaded or locally integrated because the final asset files could not be verified and inspected in this environment. The displayed ball and environment props are therefore procedural alternatives.

@@ -11,7 +11,7 @@ export class Ball {
     const texture = this.createFootballTexture();
     this.mesh = new THREE.Group();
     const shell = new THREE.Mesh(
-      new THREE.SphereGeometry(.34, 24, 16),
+      new THREE.SphereGeometry(.34, 32, 24),
       new THREE.MeshStandardMaterial({ map: texture, roughness: .32, metalness: .02 })
     );
     shell.castShadow = true;
@@ -150,10 +150,10 @@ export class Ball {
     if (this.body) {
       const p = this.body.translation();
       this.mesh.position.set(p.x, p.y, p.z);
+      const rotation = this.body.rotation();
+      this.mesh.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
       const velocity = this.body.linvel();
       const speed = Math.hypot(velocity.x, velocity.z);
-      this.mesh.rotation.x += velocity.z * dt * 1.25;
-      this.mesh.rotation.z -= velocity.x * dt * 1.25;
       this.trail.material.opacity = THREE.MathUtils.lerp(
         this.trail.material.opacity,
         this.owner ? 0 : THREE.MathUtils.clamp(speed / 28, 0, .28),
