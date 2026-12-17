@@ -14,7 +14,8 @@ export class Game {
     this.hud = new HUD(hudRoot);
     this.clock = new THREE.Clock();
     this.running = false;
-    this.paused = false;
+    this.paused = true;
+    this.started = false;
     this.elapsed = 0;
     this.matchSeconds = 180;
     this.score = { lime: 0, iris: 0 };
@@ -49,7 +50,10 @@ export class Game {
     this.controlled.controlled = true;
     this.bindUI();
     window.addEventListener('keydown', (event) => {
-      if (event.code === 'Escape' && !this.paused) this.pause();
+      if (event.code === 'Escape' && this.started) {
+        if (this.paused) this.resume();
+        else this.pause();
+      }
     });
     this.resize();
   }
@@ -102,9 +106,12 @@ export class Game {
   }
 
   beginMatch() {
+    this.started = true;
     this.paused = false;
     this.elapsed = 0;
     this.matchSeconds = 180;
+    this.resetPositions();
+    this.ball.owner = this.controlled;
     this.hud.hideOverlay();
     this.hud.updateScore(this.score);
   }
@@ -276,7 +283,7 @@ export class Game {
 
   checkGoals() {
     const position = this.ball.position();
-    if (position.y > 3.2) return;
+    if (position.y > 3.2 || Math.abs(position.z) > 3.2) return;
     if (position.x < -13.25) this.scoreGoal('iris');
     if (position.x > 13.25) this.scoreGoal('lime');
   }

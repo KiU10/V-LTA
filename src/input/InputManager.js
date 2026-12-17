@@ -26,9 +26,8 @@ export class InputManager {
       if (event.button !== 0) return;
       if (document.pointerLockElement !== this.canvas) {
         this.canvas.requestPointerLock?.();
-      } else {
-        this.shootHeld = true;
       }
+      this.shootHeld = true;
     });
     window.addEventListener('mouseup', (event) => {
       if (event.button === 0 && this.shootHeld) {
@@ -66,6 +65,10 @@ export class InputManager {
       this.touchMove.x = 0; this.touchMove.y = 0;
       stick.style.transform = '';
     });
+    joy.addEventListener('touchcancel', () => {
+      this.touchMove.x = 0; this.touchMove.y = 0;
+      stick.style.transform = '';
+    });
 
     const bindButton = (selector, action) => {
       const button = document.querySelector(selector);
@@ -84,6 +87,13 @@ export class InputManager {
           this.actions.shootRelease = true;
         }
       });
+      button.addEventListener('touchcancel', () => {
+        button.classList.remove('pressed');
+        if (action === 'shoot' && this.shootHeld) {
+          this.shootHeld = false;
+          this.actions.shootRelease = true;
+        }
+      });
     };
     bindButton('.touch-btn.pass', 'pass');
     bindButton('.touch-btn.skill', 'skill');
@@ -94,6 +104,7 @@ export class InputManager {
     const setSprint = (value) => { this.touchSprint = value; sprint.classList.toggle('pressed', value); };
     sprint?.addEventListener('touchstart', (event) => { event.preventDefault(); setSprint(true); }, { passive: false });
     sprint?.addEventListener('touchend', () => setSprint(false));
+    sprint?.addEventListener('touchcancel', () => setSprint(false));
 
     const lookArea = document.querySelector('.look-area');
     let lookTouch = null;

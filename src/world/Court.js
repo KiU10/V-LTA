@@ -98,7 +98,13 @@ export class Court {
 
     for (const side of [-1, 1]) {
       const wallBody = this.physics.createRigidBody(this.rapier.RigidBodyDesc.fixed());
-      this.physics.createCollider(this.rapier.ColliderDesc.cuboid(.12, 2.25, 8).setTranslation(side * 13.15, 2.25, 0), wallBody);
+      this.physics.createCollider(this.rapier.ColliderDesc.cuboid(.12, 2.25, 2.4).setTranslation(side * 13.15, 2.25, -5.6), wallBody);
+      this.physics.createCollider(this.rapier.ColliderDesc.cuboid(.12, 2.25, 2.4).setTranslation(side * 13.15, 2.25, 5.6), wallBody);
+    }
+
+    for (const side of [-1, 1]) {
+      const wallBody = this.physics.createRigidBody(this.rapier.RigidBodyDesc.fixed());
+      this.physics.createCollider(this.rapier.ColliderDesc.cuboid(13, 2.25, .12).setTranslation(0, 2.25, side * 8.12), wallBody);
     }
   }
 
@@ -125,6 +131,11 @@ export class Court {
       net.position.set(x - side * .9, 1.4, 0);
       net.rotation.y = Math.PI / 2;
       this.scene.add(net);
+
+      const goalBody = this.physics.createRigidBody(this.rapier.RigidBodyDesc.fixed());
+      this.physics.createCollider(this.rapier.ColliderDesc.cuboid(.1, 1.4, .1).setTranslation(x, 1.4, -3), goalBody);
+      this.physics.createCollider(this.rapier.ColliderDesc.cuboid(.1, 1.4, .1).setTranslation(x, 1.4, 3), goalBody);
+      this.physics.createCollider(this.rapier.ColliderDesc.cuboid(.1, .1, 3).setTranslation(x, 2.8, 0), goalBody);
     }
   }
 

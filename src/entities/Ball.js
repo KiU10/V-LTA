@@ -90,7 +90,7 @@ export class Ball {
     direction.y = Math.min(.8, direction.length() * .06);
     direction.normalize();
     const speed = 9;
-    this.applyImpulse(direction.multiplyScalar(speed), .8);
+    this.applyImpulse(direction.multiplyScalar(speed), 1);
   }
 
   shoot(from, yaw, power) {
@@ -111,10 +111,9 @@ export class Ball {
 
   applyImpulse(direction, verticalScale = 1) {
     if (!this.body) return;
-    const velocity = this.body.linvel();
     this.body.setLinvel({
       x: direction.x * verticalScale,
-      y: direction.y * 8,
+      y: Math.max(direction.y * 8, 1.2),
       z: direction.z * verticalScale
     }, true);
   }

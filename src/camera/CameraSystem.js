@@ -4,7 +4,7 @@ export class CameraSystem {
   constructor(camera, scene) {
     this.camera = camera;
     this.scene = scene;
-    this.yaw = 0;
+    this.yaw = -Math.PI / 2;
     this.pitch = 0;
     this.skill = { active: false, time: 0, duration: 1.15 };
   }
