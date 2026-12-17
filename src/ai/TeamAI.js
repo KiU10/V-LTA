@@ -96,6 +96,10 @@ export class TeamAI {
     const teamMatePressers = this.game.teams[player.team].players
       .filter((item) => !item.isGoalkeeper)
       .sort((a, b) => a.group.position.distanceTo(ballPosition) - b.group.position.distanceTo(ballPosition));
+    if (!this.game.ball.owner && player.group.position.distanceTo(ballPosition) < 1.05) {
+      this.game.ball.owner = player;
+      return;
+    }
     if (teamMatePressers[0] === player) {
       player.moveToward(ballPosition, 4.5, dt);
     } else {
@@ -125,6 +129,22 @@ export class TeamAI {
     player.moveToward(target, 3.8, dt);
 
     const distance = player.group.position.distanceTo(ballPosition);
+    if (this.game.ball.body) {
+      const velocity = this.game.ball.body.linvel();
+      const shotSpeed = Math.hypot(velocity.x, velocity.z);
+      if (distance < 2.05 && shotSpeed > 5) {
+        const direction = player.team === 'lime' ? 1 : -1;
+        this.game.ball.owner = null;
+        this.game.ball.body.setLinvel({
+          x: direction * 7,
+          y: 2.2,
+          z: THREE.MathUtils.clamp(-ballPosition.z * .8, -4, 4)
+        }, true);
+        this.game.hud.showStatus('SAVE');
+        this.game.cameraSystem.impact(.12);
+        return;
+      }
+    }
     if (distance < 1.25 && this.game.ball.owner === null) {
       const oppositeGoal = player.team === 'lime'
         ? new THREE.Vector3(10, .5, 0)

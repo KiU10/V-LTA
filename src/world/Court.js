@@ -17,6 +17,16 @@ export class Court {
     surface.receiveShadow = true;
     this.scene.add(surface);
 
+    const seamMaterial = new THREE.LineBasicMaterial({ color: 0x25232a, transparent:true, opacity:.32 });
+    for (let x = -10; x <= 10; x += 4) {
+      const points = [new THREE.Vector3(x, .003, -8), new THREE.Vector3(x, .003, 8)];
+      this.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), seamMaterial));
+    }
+    for (let z = -6; z <= 6; z += 4) {
+      const points = [new THREE.Vector3(-13, .003, z), new THREE.Vector3(13, .003, z)];
+      this.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), seamMaterial));
+    }
+
     const floorBody = this.physics.createRigidBody(this.rapier.RigidBodyDesc.fixed());
     this.physics.createCollider(this.rapier.ColliderDesc.cuboid(13, .15, 8).setTranslation(0, -.15, 0), floorBody);
 
@@ -175,5 +185,44 @@ export class Court {
     );
     graffiti.position.set(0, 3, -8.06);
     this.scene.add(graffiti);
+
+    const signCanvas = document.createElement('canvas');
+    signCanvas.width = 512;
+    signCanvas.height = 128;
+    const context = signCanvas.getContext('2d');
+    context.fillStyle = '#17131f';
+    context.fillRect(0, 0, 512, 128);
+    context.fillStyle = '#c7ff3d';
+    context.font = 'italic 900 78px Arial';
+    context.fillText('VØLTA', 36, 92);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(5, 1.25),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(signCanvas), side: THREE.DoubleSide })
+    );
+    sign.position.set(0, 5.15, 8.05);
+    sign.rotation.y = Math.PI;
+    this.scene.add(sign);
+
+    const benchMaterial = new THREE.MeshStandardMaterial({ color:0x433b32, roughness:.82 });
+    for (const z of [-6.6, 6.6]) {
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(3.2, .16, .55), benchMaterial);
+      bench.position.set(-9.8, .55, z);
+      bench.castShadow = true;
+      this.scene.add(bench);
+      for (const x of [-11, -8.6]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(.12, .5, .12), benchMaterial);
+        leg.position.set(x, .25, z);
+        this.scene.add(leg);
+      }
+    }
+
+    const crateMaterial = new THREE.MeshStandardMaterial({ color:0x5a3d2d, roughness:.9 });
+    for (const [x,z] of [[10.8,-6.9],[11.7,6.9]]) {
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8), crateMaterial);
+      crate.position.set(x,.4,z);
+      crate.rotation.y = x * .08;
+      crate.castShadow = true;
+      this.scene.add(crate);
+    }
   }
 }

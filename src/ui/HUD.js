@@ -15,6 +15,7 @@ export class HUD {
           <div class="panel">
             <div class="brand">TOUCH<span>LINE</span></div>
             <div class="tagline">Cage football · 4 vs 4</div>
+            <div class="team-presentation"><b>LIME</b><span>VS</span><b>IRIS</b></div>
             <button class="primary" id="start-button">Kick off</button>
           </div>
         </div>
@@ -40,6 +41,7 @@ export class HUD {
             <button class="touch-btn shoot">SHOOT</button>
             <button class="touch-btn skill">SKILL</button>
             <button class="touch-btn switch">SWITCH</button>
+            <button class="touch-btn tackle">TACKLE</button>
             <button class="touch-btn sprint">SPRINT</button>
           </div>
         </div>
@@ -99,6 +101,20 @@ export class HUD {
     status.textContent = text;
     clearTimeout(this.statusTimeout);
     if (text) this.statusTimeout = setTimeout(() => { status.textContent = ''; }, 900);
+  }
+
+  showGoal(team) {
+    if (!document.querySelector('.goal-flash')) {
+      const flash = document.createElement('div');
+      flash.className = 'goal-flash';
+      this.root.querySelector('.hud').appendChild(flash);
+    }
+    const flash = document.querySelector('.goal-flash');
+    flash.textContent = 'GOAL';
+    flash.dataset.team = team;
+    flash.classList.remove('active');
+    void flash.offsetWidth;
+    flash.classList.add('active');
   }
 
   updatePower(power) {

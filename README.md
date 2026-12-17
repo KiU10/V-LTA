@@ -23,6 +23,7 @@ Open the local URL printed by Vite. Use a modern desktop browser or iPad Safari.
 - Left mouse hold/release — charge and shoot
 - Q — skill move
 - F — switch player
+- C — tackle
 - Escape — pause
 
 ### iPad / touch

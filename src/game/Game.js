@@ -7,6 +7,7 @@ import { TeamAI } from '../ai/TeamAI.js';
 import { CameraSystem } from '../camera/CameraSystem.js';
 import { InputManager } from '../input/InputManager.js';
 import { HUD } from '../ui/HUD.js';
+import { AudioManager } from '../audio/AudioManager.js';
 
 export class Game {
   constructor(canvas, hudRoot) {
@@ -19,6 +20,8 @@ export class Game {
     this.elapsed = 0;
     this.matchSeconds = 180;
     this.score = { lime: 0, iris: 0 };
+    this.goalLock = false;
+    this.audio = new AudioManager();
   }
 
   async initialize() {
@@ -106,12 +109,13 @@ export class Game {
   }
 
   beginMatch() {
+    this.audio.unlock();
     this.started = true;
     this.paused = false;
     this.elapsed = 0;
     this.matchSeconds = 180;
     this.resetPositions();
-    this.ball.owner = this.controlled;
+    this.ball.attach(this.controlled);
     this.hud.hideOverlay();
     this.hud.updateScore(this.score);
   }
@@ -148,10 +152,14 @@ export class Game {
     this.score[team]++;
     this.hud.updateScore(this.score);
     this.hud.showStatus(team === 'lime' ? 'LIME GOAL' : 'IRIS GOAL');
+    this.hud.showGoal(team);
+    this.audio.goal();
+    this.cameraSystem.impact(.18);
     setTimeout(() => {
       this.resetPositions();
       this.hud.showStatus('');
       this.goalLock = false;
+      this.audio = new AudioManager();
     }, 1800);
   }
 
@@ -197,6 +205,7 @@ export class Game {
     if (actions.pass) this.passBall();
     if (actions.skill) this.performSkill();
     if (actions.switch) this.switchPlayer();
+    if (actions.tackle) this.tackle();
     if (actions.shootRelease) this.shootBall();
   }
 
@@ -216,11 +225,13 @@ export class Game {
     const teammates = this.teams[player.team].players.filter((item) => item !== player && !item.isGoalkeeper);
     if (!teammates.length) return;
     teammates.sort((a, b) => {
-      const da = a.group.position.distanceTo(player.group.position);
-      const db = b.group.position.distanceTo(player.group.position);
-      return da - db;
+      const forward = player.team === 'lime' ? 1 : -1;
+      const aScore = a.group.position.x * forward - a.group.position.distanceTo(player.group.position) * .12;
+      const bScore = b.group.position.x * forward - b.group.position.distanceTo(player.group.position) * .12;
+      return bScore - aScore;
     });
     this.ball.pass(player, teammates[0], this.cameraSystem.yaw);
+    this.audio.pass();
     this.hud.showStatus('PASS');
   }
 
@@ -231,6 +242,7 @@ export class Game {
       return;
     }
     this.ball.shoot(this.controlled, this.cameraSystem.yaw, this.input.shootPower);
+    this.audio.kick(this.input.shootPower);
     this.hud.showStatus(this.input.shootPower > .7 ? 'POWER SHOT' : 'SHOT');
     this.input.resetShoot();
   }
@@ -238,6 +250,27 @@ export class Game {
   performSkill() {
     this.controlled.skill();
     this.cameraSystem.skill(this.controlled);
+  }
+
+  tackle() {
+    if (this.ball.owner === this.controlled) {
+      this.hud.showStatus('STAY ON THE BALL');
+      return;
+    }
+    const opponents = this.teams[this.controlled.team === 'lime' ? 'iris' : 'lime'].players;
+    const target = opponents.find((player) =>
+      player.group.position.distanceTo(this.controlled.group.position) < 1.55 &&
+      this.ball.owner === player
+    );
+    this.controlled.tackle();
+    if (target) {
+      this.ball.owner = this.controlled;
+      this.audio.tackle();
+      this.hud.showStatus('TACKLE WON');
+      this.cameraSystem.impact(.08);
+    } else {
+      this.hud.showStatus('TACKLE');
+    }
   }
 
   switchPlayer() {

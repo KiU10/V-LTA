@@ -12,6 +12,7 @@ export class Player {
     this.velocity = new THREE.Vector3();
     this.basePosition = this.group.position.clone();
     this.skillTime = 0;
+    this.tackleTime = 0;
     this.skillType = 0;
     this.animTime = 0;
     this.createModel(color);
@@ -19,36 +20,72 @@ export class Player {
   }
 
   createModel(color) {
-    const skin = new THREE.MeshStandardMaterial({ color: 0x8d5b45, roughness: 0.75 });
-    const kit = new THREE.MeshStandardMaterial({ color, roughness: 0.55 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x17131f, roughness: 0.8 });
+    const skinTones = [0x6f4232, 0x9a694d, 0xb98260, 0x50372f];
+    const skin = new THREE.MeshStandardMaterial({ color: skinTones[this.number % skinTones.length], roughness: 0.72 });
+    const kit = new THREE.MeshStandardMaterial({ color, roughness: 0.48 });
+    const trim = new THREE.MeshStandardMaterial({ color: this.team === 'lime' ? 0x17131f : 0xf1edf8, roughness: .55 });
+    const shorts = new THREE.MeshStandardMaterial({ color: this.team === 'lime' ? 0x17131f : 0x252033, roughness: .7 });
+    const boot = new THREE.MeshStandardMaterial({ color: this.team === 'lime' ? 0xdfff62 : 0xb89aff, roughness:.38, metalness:.12 });
 
-    this.torso = new THREE.Mesh(new THREE.CapsuleGeometry(.42, .72, 4, 8), kit);
-    this.torso.position.y = 1.25;
+    this.torso = new THREE.Mesh(new THREE.CapsuleGeometry(.38, .66, 5, 10), kit);
+    this.torso.scale.set(1, 1, .78);
+    this.torso.position.y = 1.32;
     this.torso.castShadow = true;
     this.group.add(this.torso);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(.28, 10, 8), skin);
-    head.position.y = 2.05;
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(.31, .035, 6, 16), trim);
+    collar.position.y = 1.76;
+    collar.rotation.x = Math.PI / 2;
+    this.group.add(collar);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.29, 16, 12), skin);
+    head.position.y = 2.12;
+    head.scale.set(.92, 1.08, .92);
     head.castShadow = true;
     this.group.add(head);
 
-    this.leftLeg = this.createLimb(.15, .78, dark);
-    this.rightLeg = this.createLimb(.15, .78, dark);
-    this.leftLeg.position.set(-.22, .42, 0);
-    this.rightLeg.position.set(.22, .42, 0);
+    const hair = new THREE.Mesh(
+      new THREE.SphereGeometry(.295, 12, 8, 0, Math.PI * 2, 0, Math.PI * .48),
+      new THREE.MeshStandardMaterial({ color: 0x17131f, roughness:.85 })
+    );
+    hair.position.y = 2.22;
+    hair.castShadow = true;
+    this.group.add(hair);
+
+    this.leftLeg = this.createLimb(.14, .62, shorts);
+    this.rightLeg = this.createLimb(.14, .62, shorts);
+    this.leftLeg.position.set(-.23, .38, 0);
+    this.rightLeg.position.set(.23, .38, 0);
     this.group.add(this.leftLeg, this.rightLeg);
 
-    this.leftArm = this.createLimb(.11, .65, skin);
-    this.rightArm = this.createLimb(.11, .65, skin);
-    this.leftArm.position.set(-.58, 1.35, 0);
-    this.rightArm.position.set(.58, 1.35, 0);
+    this.leftArm = this.createLimb(.105, .58, kit);
+    this.rightArm = this.createLimb(.105, .58, kit);
+    this.leftArm.position.set(-.52, 1.32, 0);
+    this.rightArm.position.set(.52, 1.32, 0);
     this.group.add(this.leftArm, this.rightArm);
 
-    const jerseyMark = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .02, 12), dark);
-    jerseyMark.position.set(0, 1.42, .43);
-    jerseyMark.rotation.x = Math.PI / 2;
+    const numberCanvas = document.createElement('canvas');
+    numberCanvas.width = numberCanvas.height = 128;
+    const context = numberCanvas.getContext('2d');
+    context.fillStyle = this.team === 'lime' ? '#17131f' : '#f1edf8';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.font = '900 82px Arial';
+    context.fillText(String(this.number + 7), 64, 68);
+    const numberTexture = new THREE.CanvasTexture(numberCanvas);
+    const jerseyMark = new THREE.Mesh(
+      new THREE.PlaneGeometry(.38, .38),
+      new THREE.MeshBasicMaterial({ map: numberTexture, transparent: true })
+    );
+    jerseyMark.position.set(0, 1.38, .335);
     this.group.add(jerseyMark);
+
+    for (const side of [-1, 1]) {
+      const bootMesh = new THREE.Mesh(new THREE.BoxGeometry(.28, .16, .48), boot);
+      bootMesh.position.set(side * .23, .09, .11);
+      bootMesh.castShadow = true;
+      this.group.add(bootMesh);
+    }
 
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(.48, .54, 16),
@@ -109,11 +146,21 @@ export class Player {
     this.skillType = (this.skillType + 1) % 3;
   }
 
+  tackle() {
+    this.tackleTime = .55;
+  }
+
   update(dt) {
     this.selectionRing.visible = this.controlled;
     this.animTime += dt * (this.velocity.length() > 1 ? 8 : 3);
     const moving = this.velocity.length();
-    if (this.skillTime > 0) {
+    if (this.tackleTime > 0) {
+      this.tackleTime -= dt;
+      const phase = 1 - this.tackleTime / .55;
+      this.torso.rotation.x = THREE.MathUtils.lerp(0, .85, Math.sin(phase * Math.PI));
+      this.leftLeg.rotation.x = -Math.sin(phase * Math.PI) * 1.1;
+      this.rightLeg.rotation.x = Math.sin(phase * Math.PI) * .7;
+    } else if (this.skillTime > 0) {
       this.skillTime -= dt;
       const phase = 1 - this.skillTime / 1.15;
       this.group.rotation.y += (this.skillType === 0 ? 1 : this.skillType === 1 ? -1 : 1) * dt * 5;

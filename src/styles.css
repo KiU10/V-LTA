@@ -38,6 +38,24 @@ body { touch-action: none; user-select: none; }
 .brand { color: var(--lime); font-size: clamp(46px, 10vw, 82px); line-height:.82; font-style: italic; font-weight: 1000; letter-spacing:-5px; text-transform: uppercase; }
 .brand span { color: var(--iris); }
 .tagline { margin: 18px 0 28px; color:#ddd5e8; letter-spacing:3px; font-size:12px; text-transform:uppercase; }
+.team-presentation { display:flex; align-items:center; justify-content:center; gap:18px; margin:-10px 0 24px; font-size:18px; }
+.team-presentation b:first-child { color:var(--lime); }
+.team-presentation b:last-child { color:var(--iris); }
+.team-presentation span { color:#aaa2b5; font-size:11px; letter-spacing:2px; }
+.goal-flash {
+  position:absolute; inset:0; display:grid; place-items:center; opacity:0;
+  color:white; font-size:min(20vw,150px); font-weight:1000; font-style:italic;
+  text-shadow:12px 12px 0 #17131f; pointer-events:none;
+  transform:scale(.7) rotate(-4deg);
+}
+.goal-flash[data-team="lime"] { color:var(--lime); }
+.goal-flash[data-team="iris"] { color:var(--iris); }
+.goal-flash.active { animation:goalFlash 1.7s cubic-bezier(.2,.8,.2,1); }
+@keyframes goalFlash {
+  0% { opacity:0; transform:scale(.7) rotate(-4deg); }
+  15%,65% { opacity:1; transform:scale(1) rotate(-4deg); }
+  100% { opacity:0; transform:scale(1.12) rotate(-4deg); }
+}
 .primary {
   border: 0; padding: 15px 28px; min-width: 180px;
   background: var(--lime); color:#17121f; font-size:16px; font-weight:900;
@@ -73,6 +91,7 @@ body { touch-action: none; user-select: none; }
 .touch-btn.shoot { right:0; bottom:52px; border-color:var(--lime); }
 .touch-btn.skill { right:126px; bottom:76px; }
 .touch-btn.switch { right:72px; bottom:112px; }
+.touch-btn.tackle { right:0; bottom:124px; width:58px; height:58px; border-color:#ff8f70; font-size:10px; }
 .touch-btn.sprint { left:0; bottom:0; border-radius:16px; height:56px; width:56px; }
 .look-area { position:absolute; width:38%; height:62%; right:0; top:0; pointer-events:auto; }
 

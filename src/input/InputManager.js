@@ -5,7 +5,7 @@ export class InputManager {
     this.lookDelta = { x: 0, y: 0 };
     this.shootHeld = false;
     this.shootPower = 0;
-    this.actions = { pass: false, skill: false, switch: false, shootRelease: false };
+    this.actions = { pass: false, skill: false, switch: false, tackle: false, shootRelease: false };
     this.touchMove = { x: 0, y: 0 };
     this.touchSprint = false;
     this.setupDesktop();
@@ -19,6 +19,7 @@ export class InputManager {
         if (event.code === 'KeyE') this.actions.pass = true;
         if (event.code === 'KeyQ') this.actions.skill = true;
         if (event.code === 'KeyF') this.actions.switch = true;
+        if (event.code === 'KeyC') this.actions.tackle = true;
       }
     });
     window.addEventListener('keyup', (event) => this.keys.delete(event.code));
@@ -97,6 +98,7 @@ export class InputManager {
     bindButton('.touch-btn.pass', 'pass');
     bindButton('.touch-btn.skill', 'skill');
     bindButton('.touch-btn.switch', 'switch');
+    bindButton('.touch-btn.tackle', 'tackle');
     bindButton('.touch-btn.shoot', 'shoot');
 
     const sprint = document.querySelector('.touch-btn.sprint');
@@ -130,6 +132,7 @@ export class InputManager {
     this.actions.pass = false;
     this.actions.skill = false;
     this.actions.switch = false;
+    this.actions.tackle = false;
     this.actions.shootRelease = false;
     return actions;
   }

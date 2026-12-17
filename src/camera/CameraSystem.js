@@ -6,12 +6,17 @@ export class CameraSystem {
     this.scene = scene;
     this.yaw = -Math.PI / 2;
     this.pitch = 0;
-    this.skill = { active: false, time: 0, duration: 1.15 };
+    this.skillState = { active: false, time: 0, duration: 1.15 };
+    this.shake = 0;
+  }
+
+  impact(amount = .05) {
+    this.shake = Math.max(this.shake, amount);
   }
 
   skill(player) {
-    this.skill.active = true;
-    this.skill.time = 0;
+    this.skillState.active = true;
+    this.skillState.time = 0;
   }
 
   update(dt, player, ball, look) {
@@ -19,9 +24,9 @@ export class CameraSystem {
     this.pitch -= look.y * .0022;
     this.pitch = THREE.MathUtils.clamp(this.pitch, -.55, .65);
 
-    if (this.skill.active) {
-      this.skill.time += dt;
-      const phase = THREE.MathUtils.clamp(this.skill.time / this.skill.duration, 0, 1);
+    if (this.skillState.active) {
+      this.skillState.time += dt;
+      const phase = THREE.MathUtils.clamp(this.skillState.time / this.skillState.duration, 0, 1);
       const start = player.group.position.clone();
       const backward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(-2.8);
       const side = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar(1.4);
@@ -45,9 +50,14 @@ export class CameraSystem {
       this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, fov, .2);
       this.camera.updateProjectionMatrix();
       this.camera.lookAt(start.clone().add(new THREE.Vector3(0, 1.1, 0)));
-      if (phase >= 1) this.skill.active = false;
+      if (phase >= 1) this.skillState.active = false;
     } else {
       const eye = player.group.position.clone().add(new THREE.Vector3(0, 1.72, 0));
+      if (this.shake > 0) {
+        eye.x += (Math.random() - .5) * this.shake;
+        eye.y += (Math.random() - .5) * this.shake;
+        this.shake *= Math.exp(-12 * dt);
+      }
       this.camera.position.lerp(eye, 1 - Math.exp(-18 * dt));
       const target = eye.clone();
       target.x -= Math.sin(this.yaw) * Math.cos(this.pitch);

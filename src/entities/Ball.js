@@ -7,13 +7,63 @@ export class Ball {
     this.rapier = rapier;
     this.owner = null;
     this.airTime = 0;
-    this.mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(.34, 18, 12),
-      new THREE.MeshStandardMaterial({ color: 0xf3eedf, roughness: .45, metalness: .05 })
+    const texture = this.createFootballTexture();
+    this.mesh = new THREE.Group();
+    const shell = new THREE.Mesh(
+      new THREE.SphereGeometry(.34, 24, 16),
+      new THREE.MeshStandardMaterial({ map: texture, roughness: .32, metalness: .02 })
     );
+    shell.castShadow = true;
+    shell.receiveShadow = true;
+    this.mesh.add(shell);
+    const seams = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(.345, 2),
+      new THREE.MeshBasicMaterial({ color: 0x17131f, wireframe: true, transparent: true, opacity: .12 })
+    );
+    this.mesh.add(seams);
+    this.trail = new THREE.Mesh(
+      new THREE.SphereGeometry(.38, 12, 8),
+      new THREE.MeshBasicMaterial({ color: 0xc7ff3d, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    this.mesh.add(this.trail);
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     scene.add(this.mesh);
+  }
+
+  createFootballTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 512;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#f4f1df';
+    context.fillRect(0, 0, 512, 512);
+    context.fillStyle = '#20202a';
+    const pentagon = (cx, cy, radius) => {
+      context.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const angle = -Math.PI / 2 + i * Math.PI * 2 / 5;
+        const x = cx + Math.cos(angle) * radius;
+        const y = cy + Math.sin(angle) * radius;
+        i === 0 ? context.moveTo(x, y) : context.lineTo(x, y);
+      }
+      context.closePath();
+      context.fill();
+    };
+    [[256,256,54],[75,75,42],[437,75,42],[75,437,42],[437,437,42],[256,20,34],[256,492,34],[20,256,34],[492,256,34]]
+      .forEach(([x,y,r]) => pentagon(x,y,r));
+    context.strokeStyle = '#a9a79d';
+    context.globalAlpha = .42;
+    context.lineWidth = 3;
+    for (let i = 0; i < 512; i += 64) {
+      context.beginPath();
+      context.moveTo(i, 0);
+      context.lineTo(i + 100, 512);
+      context.stroke();
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    return texture;
   }
 
   createPhysics() {
@@ -53,7 +103,32 @@ export class Ball {
     }
   }
 
+  attach(owner) {
+    this.owner = owner;
+    const forward = new THREE.Vector3(
+      Math.sin(owner.group.rotation.y),
+      0,
+      Math.cos(owner.group.rotation.y)
+    );
+    const position = owner.group.position.clone().add(forward.multiplyScalar(.88));
+    position.y = .34;
+    if (this.body) {
+      this.body.setTranslation({ x: position.x, y: position.y, z: position.z }, true);
+      this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    } else {
+      this.mesh.position.copy(position);
+    }
+  }
+
   update(dt) {
+    if (this.body) {
+      const p = this.body.translation();
+      if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z) ||
+          p.y < -1 || p.y > 12 || Math.abs(p.x) > 16 || Math.abs(p.z) > 10) {
+        this.reset();
+        return;
+      }
+    }
     if (this.owner) {
       const forward = new THREE.Vector3(Math.sin(this.owner.group.rotation.y), 0, Math.cos(this.owner.group.rotation.y));
       const target = this.owner.group.position.clone().add(forward.multiplyScalar(.88));
@@ -72,8 +147,15 @@ export class Ball {
     if (this.body) {
       const p = this.body.translation();
       this.mesh.position.set(p.x, p.y, p.z);
-      this.mesh.rotation.x += this.body.linvel().z * dt * .35;
-      this.mesh.rotation.z -= this.body.linvel().x * dt * .35;
+      const velocity = this.body.linvel();
+      const speed = Math.hypot(velocity.x, velocity.z);
+      this.mesh.rotation.x += velocity.z * dt * 1.25;
+      this.mesh.rotation.z -= velocity.x * dt * 1.25;
+      this.trail.material.opacity = THREE.MathUtils.lerp(
+        this.trail.material.opacity,
+        this.owner ? 0 : THREE.MathUtils.clamp(speed / 28, 0, .28),
+        .12
+      );
     }
   }
 
