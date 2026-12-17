@@ -74,7 +74,6 @@ export class InputManager {
       const button = document.querySelector(selector);
       if (!button) return;
       button.addEventListener('touchstart', (event) => {
-        event.preventPreventDefault?.();
         event.preventDefault();
         button.classList.add('pressed');
         if (action === 'shoot') this.shootHeld = true;
