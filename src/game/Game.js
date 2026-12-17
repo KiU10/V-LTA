@@ -287,7 +287,7 @@ export class Game {
   }
 
   checkPossession() {
-    if (!this.ball.owner) {
+    if (!this.ball.owner && this.ball.releaseGrace <= 0) {
       const candidates = [...this.teams.lime.players, ...this.teams.iris.players];
       let nearest = null;
       let nearestDistance = 1.05;

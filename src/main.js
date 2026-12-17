@@ -14,9 +14,10 @@ async function start() {
   await game.initialize();
   game.start();
   window.touchlineGame = game;
+  window.voltaGame = game;
 }
 
 start().catch((error) => {
   console.error(error);
-  document.body.innerHTML = `<main class="fatal"><h1>TOUCHLINE failed to load</h1><p>${error.message}</p></main>`;
+  document.body.innerHTML = `<main class="fatal"><h1>VØLTA failed to load</h1><p>${error.message}</p></main>`;
 });

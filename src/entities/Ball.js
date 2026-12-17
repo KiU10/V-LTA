@@ -7,6 +7,7 @@ export class Ball {
     this.rapier = rapier;
     this.owner = null;
     this.airTime = 0;
+    this.releaseGrace = 0;
     const texture = this.createFootballTexture();
     this.mesh = new THREE.Group();
     const shell = new THREE.Mesh(
@@ -105,6 +106,7 @@ export class Ball {
 
   attach(owner) {
     this.owner = owner;
+    this.releaseGrace = 0;
     const forward = new THREE.Vector3(
       Math.sin(owner.group.rotation.y),
       0,
@@ -121,6 +123,7 @@ export class Ball {
   }
 
   update(dt) {
+    this.releaseGrace = Math.max(0, this.releaseGrace - dt);
     if (this.body) {
       const p = this.body.translation();
       if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z) ||
@@ -161,10 +164,12 @@ export class Ball {
 
   release() {
     this.owner = null;
+    this.releaseGrace = .45;
   }
 
   pass(from, to, yaw) {
     this.owner = null;
+    this.releaseGrace = .55;
     const target = to.group.position.clone();
     target.y = .45;
     const fromPosition = from.group.position.clone();
@@ -177,6 +182,7 @@ export class Ball {
 
   shoot(from, yaw, power) {
     this.owner = null;
+    this.releaseGrace = .55;
     const direction = new THREE.Vector3(-Math.sin(yaw), .18 + power * .18, -Math.cos(yaw));
     direction.normalize();
     this.applyImpulse(direction.multiplyScalar(10 + power * 12), 1);
@@ -184,6 +190,7 @@ export class Ball {
 
   aiKick(from, target, power = 8) {
     this.owner = null;
+    this.releaseGrace = .55;
     const origin = from.group.position.clone();
     const direction = target.clone().sub(origin);
     direction.y = .5;
@@ -195,7 +202,7 @@ export class Ball {
     if (!this.body) return;
     this.body.setLinvel({
       x: direction.x * verticalScale,
-      y: Math.max(direction.y * 8, 1.2),
+      y: THREE.MathUtils.clamp(direction.y * 3.5 + 1.2, 1.2, 5),
       z: direction.z * verticalScale
     }, true);
   }

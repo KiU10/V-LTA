@@ -13,7 +13,7 @@ export class HUD {
         <div class="status"></div>
         <div class="overlay" id="start-overlay">
           <div class="panel">
-            <div class="brand">TOUCH<span>LINE</span></div>
+            <div class="brand">V<span>ØLTA</span></div>
             <div class="tagline">Cage football · 4 vs 4</div>
             <div class="team-presentation"><b>LIME</b><span>VS</span><b>IRIS</b></div>
             <button class="primary" id="start-button">Kick off</button>
