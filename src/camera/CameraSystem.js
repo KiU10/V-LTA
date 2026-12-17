@@ -1,0 +1,61 @@
+import * as THREE from 'three';
+
+export class CameraSystem {
+  constructor(camera, scene) {
+    this.camera = camera;
+    this.scene = scene;
+    this.yaw = 0;
+    this.pitch = 0;
+    this.skill = { active: false, time: 0, duration: 1.15 };
+  }
+
+  skill(player) {
+    this.skill.active = true;
+    this.skill.time = 0;
+  }
+
+  update(dt, player, ball, look) {
+    this.yaw -= look.x * .0022;
+    this.pitch -= look.y * .0022;
+    this.pitch = THREE.MathUtils.clamp(this.pitch, -.55, .65);
+
+    if (this.skill.active) {
+      this.skill.time += dt;
+      const phase = THREE.MathUtils.clamp(this.skill.time / this.skill.duration, 0, 1);
+      const start = player.group.position.clone();
+      const backward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(-2.8);
+      const side = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar(1.4);
+      const thirdPosition = start.clone().add(backward).add(side).add(new THREE.Vector3(0, 2.35, 0));
+      const firstPosition = start.clone().add(new THREE.Vector3(0, 1.72, 0));
+      let desired;
+      let fov;
+      if (phase < .22) {
+        const t = THREE.MathUtils.smoothstep(phase / .22, 0, 1);
+        desired = firstPosition.lerp(thirdPosition, t);
+        fov = THREE.MathUtils.lerp(74, 58, t);
+      } else if (phase < .78) {
+        desired = thirdPosition;
+        fov = 58;
+      } else {
+        const t = THREE.MathUtils.smoothstep((phase - .78) / .22, 0, 1);
+        desired = thirdPosition.lerp(firstPosition, t);
+        fov = THREE.MathUtils.lerp(58, 74, t);
+      }
+      this.camera.position.lerp(desired, 1 - Math.exp(-14 * dt));
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, fov, .2);
+      this.camera.updateProjectionMatrix();
+      this.camera.lookAt(start.clone().add(new THREE.Vector3(0, 1.1, 0)));
+      if (phase >= 1) this.skill.active = false;
+    } else {
+      const eye = player.group.position.clone().add(new THREE.Vector3(0, 1.72, 0));
+      this.camera.position.lerp(eye, 1 - Math.exp(-18 * dt));
+      const target = eye.clone();
+      target.x -= Math.sin(this.yaw) * Math.cos(this.pitch);
+      target.y += Math.sin(this.pitch);
+      target.z -= Math.cos(this.yaw) * Math.cos(this.pitch);
+      this.camera.lookAt(target);
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 74, .15);
+      this.camera.updateProjectionMatrix();
+    }
+  }
+}

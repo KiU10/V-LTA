@@ -1,0 +1,87 @@
+:root {
+  font-family: Inter, "Arial Narrow", system-ui, sans-serif;
+  color: #f7f4ff;
+  background: #100d14;
+  --iris: #8f6cff;
+  --lime: #c7ff3d;
+}
+
+* { box-sizing: border-box; }
+html, body, #app, #game-root { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { touch-action: none; user-select: none; }
+#game-canvas { display: block; width: 100%; height: 100%; }
+
+.hud { position: absolute; inset: 0; pointer-events: none; }
+.scoreboard {
+  position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; min-width: 250px; height: 58px;
+  background: rgba(16, 13, 20, .92); border: 2px solid rgba(199,255,61,.7);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px);
+}
+.team-score { flex: 1; text-align: center; font-size: 28px; font-weight: 900; }
+.team-score:first-child { color: var(--lime); }
+.team-score:last-child { color: var(--iris); }
+.clock { width: 82px; text-align: center; color: white; font-size: 15px; font-weight: 800; }
+
+.overlay {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: linear-gradient(120deg, rgba(10,8,13,.82), rgba(32,19,54,.38));
+  pointer-events: auto;
+}
+.overlay.hidden { display: none; }
+.panel {
+  width: min(520px, calc(100% - 32px)); padding: 34px;
+  border: 2px solid var(--lime); background: rgba(18,14,24,.94);
+  box-shadow: 16px 16px 0 rgba(143,108,255,.35);
+  text-align: center;
+}
+.brand { color: var(--lime); font-size: clamp(46px, 10vw, 82px); line-height:.82; font-style: italic; font-weight: 1000; letter-spacing:-5px; text-transform: uppercase; }
+.brand span { color: var(--iris); }
+.tagline { margin: 18px 0 28px; color:#ddd5e8; letter-spacing:3px; font-size:12px; text-transform:uppercase; }
+.primary {
+  border: 0; padding: 15px 28px; min-width: 180px;
+  background: var(--lime); color:#17121f; font-size:16px; font-weight:900;
+  text-transform:uppercase; cursor:pointer; pointer-events:auto;
+  clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+}
+.primary:active { transform: scale(.96); }
+.secondary { margin-top:12px; background:transparent; color:white; border:1px solid #777; }
+
+.player-card {
+  position:absolute; left:18px; bottom:18px; min-width:190px;
+  padding:10px 12px; background:rgba(16,13,20,.84); border-left:4px solid var(--lime);
+}
+.player-card small { color:#aaa2b5; text-transform:uppercase; letter-spacing:2px; }
+.player-card strong { display:block; margin-top:3px; font-size:20px; }
+
+.power-wrap { position:absolute; width:180px; height:8px; left:50%; bottom:42px; transform:translateX(-50%); background:rgba(0,0,0,.6); opacity:0; transition:opacity .1s; }
+.power-wrap.active { opacity:1; }
+.power { height:100%; width:0; background:linear-gradient(90deg,var(--lime),#ffdc48,#ff4e6a); }
+.status { position:absolute; left:50%; bottom:68px; transform:translateX(-50%); font-size:13px; font-weight:900; letter-spacing:2px; text-shadow:0 2px 6px #000; }
+
+.touch-controls { display:none; position:absolute; inset:0; pointer-events:none; }
+.joystick { position:absolute; width:120px; height:120px; left:24px; bottom:24px; border:2px solid rgba(255,255,255,.28); border-radius:50%; background:rgba(16,13,20,.28); pointer-events:auto; }
+.stick { position:absolute; width:52px; height:52px; left:34px; top:34px; border-radius:50%; background:rgba(199,255,61,.55); border:2px solid rgba(255,255,255,.7); }
+.touch-actions { position:absolute; right:18px; bottom:18px; width:210px; height:180px; pointer-events:none; }
+.touch-btn {
+  position:absolute; width:68px; height:68px; border-radius:50%; border:2px solid rgba(255,255,255,.58);
+  background:rgba(35,28,43,.72); color:white; font-weight:900; pointer-events:auto;
+  backdrop-filter:blur(4px);
+}
+.touch-btn:active, .touch-btn.pressed { background:var(--iris); transform:scale(.94); }
+.touch-btn.pass { right:72px; bottom:0; }
+.touch-btn.shoot { right:0; bottom:52px; border-color:var(--lime); }
+.touch-btn.skill { right:126px; bottom:76px; }
+.touch-btn.switch { right:72px; bottom:112px; }
+.touch-btn.sprint { left:0; bottom:0; border-radius:16px; height:56px; width:56px; }
+.look-area { position:absolute; width:38%; height:62%; right:0; top:0; pointer-events:auto; }
+
+@media (pointer: coarse), (max-width: 900px) {
+  .touch-controls { display:block; }
+  .player-card { bottom:150px; }
+  .power-wrap { bottom:154px; }
+  .status { bottom:178px; }
+  .scoreboard { top:8px; transform:translateX(-50%) scale(.82); }
+}
+
+.fatal { padding:40px; color:white; background:#17121f; min-height:100vh; }
