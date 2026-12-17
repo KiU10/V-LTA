@@ -32,6 +32,133 @@
 			"problemMatcher": [
 				"$tsc"
 			]
+		},
+		{
+			"label": "Find uploaded GLB assets",
+			"type": "shell",
+			"command": "find /workspaces/V-LTA /tmp -type f -iname '*.glb' 2>/dev/null | sort",
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inventory uploaded GLB files",
+			"type": "shell",
+			"command": "find . -type f -iname '*.glb' -not -path './node_modules/*' -not -path './dist/*' -printf '%p %s bytes\\n' | sort",
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Search repository asset uploads",
+			"type": "shell",
+			"command": "find . -type f -not -path './node_modules/*' -not -path './dist/*' -not -path './.git/*' | grep -Ei '(glb|gltf|\\.bin$|texture|model|asset)' | sort",
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Check uploaded file status",
+			"type": "shell",
+			"command": "git --no-pager status --short; find . -maxdepth 2 -type f -not -path './.git/*' -printf '%p\\n' | sort",
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Serve VØLTA preview",
+			"type": "shell",
+			"command": "npm run preview",
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Complete asset and gameplay pass",
+			"type": "shell",
+			"command": "find . -type f -not -path './node_modules/*' -not -path './dist/*' -not -path './.git/*' -printf '%p\\n' | sort | grep -Ei '\\.(glb|gltf|bin|png|jpg|jpeg|webp)$|asset|model|upload' || true; git --no-pager status --short",
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Build and verify final gameplay",
+			"type": "shell",
+			"command": "npm run build && node -e \"const { chromium }=require('playwright'); (async()=>{const b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const errors=[];p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});await p.waitForTimeout(700);await p.tap('#start-button');await p.waitForTimeout(1000);await p.tap('.touch-btn.pass');await p.waitForTimeout(300);console.log(JSON.stringify({canvas:await p.locator('canvas').count(),touchControlsVisible:await p.locator('.touch-controls').evaluate(e=>getComputedStyle(e).display),errors},null,2));await b.close()})().catch(e=>{console.error(e);process.exit(1)})\"",
+			"isBackground": false,
+			"problemMatcher": [
+				"$tsc"
+			]
+		},
+		{
+			"label": "Build goal behavior fix",
+			"type": "shell",
+			"command": "npm run build",
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "build"
+		},
+		{
+			"label": "Smoke test goal behavior",
+			"type": "shell",
+			"command": "node -e \"const { chromium }=require('playwright');(async()=>{const b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:1280,height:720}});const errors=[];p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});await p.click('#start-button');await p.waitForTimeout(15000);const status=await p.locator('.status').textContent();const score={lime:await p.locator('.lime-score').textContent(),iris:await p.locator('.iris-score').textContent()};console.log(JSON.stringify({status,score,errors},null,2));await b.close()})().catch(e=>{console.error(e);process.exit(1)})\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Run minute-long match check",
+			"type": "shell",
+			"command": "node -e \"const { chromium }=require('playwright');(async()=>{const b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:1280,height:720}});const errors=[];p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});await p.click('#start-button');await p.waitForTimeout(60000);const score={lime:await p.locator('.lime-score').textContent(),iris:await p.locator('.iris-score').textContent()};console.log(JSON.stringify({score,clock:await p.locator('.clock').textContent(),errors},null,2));await b.close()})().catch(e=>{console.error(e);process.exit(1)})\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Final playable build",
+			"type": "shell",
+			"command": "npm run build",
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "build"
+		},
+		{
+			"label": "Final desktop and touch smoke test",
+			"type": "shell",
+			"command": "node -e \"const { chromium }=require('playwright');(async()=>{const b=await chromium.launch({headless:true});const results={};for(const [name,opts] of [['desktop',{viewport:{width:1280,height:720}}],['touch',{viewport:{width:390,height:844},isMobile:true,hasTouch:true}]]){const p=await b.newPage(opts);const errors=[];p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});await p.click('#start-button');await p.waitForTimeout(5000);if(name==='desktop'){await p.keyboard.down('KeyD');await p.waitForTimeout(500);await p.keyboard.up('KeyD');await p.keyboard.press('KeyE');}else{await p.tap('.touch-btn.pass');}await p.waitForTimeout(500);results[name]={canvas:await p.locator('canvas').count(),clock:await p.locator('.clock').textContent(),errors};await p.close()}console.log(JSON.stringify(results,null,2));await b.close()})().catch(e=>{console.error(e);process.exit(1)})\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Build corrected goals and pacing",
+			"type": "shell",
+			"command": "npm run build",
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "build"
+		},
+		{
+			"label": "Smoke test improved match",
+			"type": "shell",
+			"command": "node -e \"const { chromium }=require('playwright');(async()=>{const b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:1280,height:720}});const errors=[];p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});await p.click('#start-button');await p.waitForTimeout(30000);console.log(JSON.stringify({clock:await p.locator('.clock').textContent(),lime:await p.locator('.lime-score').textContent(),iris:await p.locator('.iris-score').textContent(),status:await p.locator('.status').textContent(),errors},null,2));await b.close()})().catch(e=>{console.error(e);process.exit(1)})\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Build ball physics pass",
+			"type": "shell",
+			"command": "npm run build",
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "build"
+		},
+		{
+			"label": "Smoke test final physics",
+			"type": "shell",
+			"command": "node -e \"const { chromium }=require('playwright');(async()=>{const b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:1280,height:720}});const errors=[];p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});await p.click('#start-button');await p.keyboard.down('KeyD');await p.waitForTimeout(400);await p.keyboard.up('KeyD');await p.keyboard.press('KeyE');await p.waitForTimeout(3000);const data=await p.evaluate(()=>({running:!!window.voltaGame?.running,paused:window.voltaGame?.paused,owner:window.voltaGame?.ball?.owner?.team||null,position:window.voltaGame?.ball?.position?.()}));console.log(JSON.stringify({clock:await p.locator('.clock').textContent(),errors,data:JSON.parse(JSON.stringify(data))},null,2));await b.close()})().catch(e=>{console.error(e);process.exit(1)})\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
 		}
 	]
 }

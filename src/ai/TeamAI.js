@@ -3,6 +3,10 @@ import * as THREE from 'three';
 export class TeamAI {
   constructor(game) {
     this.game = game;
+    this.shotCooldown = new WeakMap();
+    this.saveCooldown = new WeakMap();
+    this.carrierTime = new WeakMap();
+    this.passCooldown = new WeakMap();
   }
 
   update(dt) {
@@ -16,6 +20,16 @@ export class TeamAI {
   }
 
   updatePlayer(player, dt) {
+    if (this.shotCooldown) {
+      const cooldown = this.shotCooldown.get(player) || 0;
+      if (cooldown > 0) this.shotCooldown.set(player, Math.max(0, cooldown - dt));
+    }
+    if (player.isGoalkeeper) {
+      const saveCooldown = this.saveCooldown.get(player) || 0;
+      if (saveCooldown > 0) this.saveCooldown.set(player, Math.max(0, saveCooldown - dt));
+    }
+    const passCooldown = this.passCooldown.get(player) || 0;
+    if (passCooldown > 0) this.passCooldown.set(player, Math.max(0, passCooldown - dt));
     const ballPosition = this.game.ball.position();
     const team = this.game.teams[player.team];
     const opponentName = player.team === 'lime' ? 'iris' : 'lime';
@@ -51,19 +65,59 @@ export class TeamAI {
       }
     }
 
-    if (closestDistance < 1.25 && Math.random() < .012) {
+    const trappedTime = this.carrierTime.get(player) || 0;
+    this.carrierTime.set(player, trappedTime + dt);
+
+    const passCooldown = this.passCooldown.get(player) || 0;
+    if (closestDistance < 1.35 && passCooldown <= 0 && (Math.random() < .035 || trappedTime > 1.5)) {
       const passTarget = teammates
         .filter((item) => item !== player && !item.isGoalkeeper)
         .sort((a, b) => a.group.position.distanceTo(goal) - b.group.position.distanceTo(goal))[0];
-      if (passTarget) this.game.ball.pass(player, passTarget, 0);
+      if (passTarget) {
+        this.game.ball.pass(player, passTarget, 0);
+        this.carrierTime.set(player, 0);
+        this.passCooldown.set(player, 1.8);
+      }
+      return;
     }
 
-    if (Math.abs(player.group.position.x - goal.x) < 5 && Math.random() < .018) {
-      this.game.ball.aiKick(player, goal, 11);
+    const shotDistance = Math.abs(goal.x - player.group.position.x);
+    if (shotDistance > 8.5) this.carrierTime.set(player, 0);
+    if (shotDistance < 9.5) {
+      const aimZ = THREE.MathUtils.clamp(
+        player.group.position.z + Math.sin(performance.now() * .0017 + player.number) * 1.35,
+        -2.1,
+        2.1
+      );
+      goal.z = aimZ;
+      const cooldown = this.shotCooldown.get(player) || 0;
+      const laneClear = closestDistance > 1.4;
+      if (!laneClear && passCooldown <= 0) {
+        const passTarget = teammates
+          .filter((item) => item !== player && !item.isGoalkeeper)
+          .sort((a, b) => a.group.position.distanceTo(goal) - b.group.position.distanceTo(goal))[0];
+        if (passTarget) {
+          this.game.ball.pass(player, passTarget, 0);
+          this.passCooldown.set(player, 1.8);
+          this.carrierTime.set(player, 0);
+          return;
+        }
+      }
+      if (shotDistance < 8.8 && cooldown <= 0) {
+        this.game.ball.aiKick(player, goal, 13);
+        this.shotCooldown.set(player, 1.25);
+        this.carrierTime.set(player, 0);
+      } else {
+        const moveTarget = goal.clone();
+        moveTarget.x -= attackDirection * 2.8;
+        moveTarget.z = THREE.MathUtils.clamp(player.group.position.z * .45 + aimZ * .55, -2.2, 2.2);
+        player.moveToward(moveTarget, 4.6, dt);
+      }
     } else {
       const target = goal.clone();
-      target.z += Math.sin(performance.now() * .001 + player.number) * 1.5;
-      player.moveToward(target, 4.2, dt);
+      target.z += Math.sin(performance.now() * .0011 + player.number) * 2.0;
+      target.x -= attackDirection * 2.1;
+      player.moveToward(target, 4.6, dt);
     }
   }
 
@@ -132,7 +186,11 @@ export class TeamAI {
     if (this.game.ball.body) {
       const velocity = this.game.ball.body.linvel();
       const shotSpeed = Math.hypot(velocity.x, velocity.z);
-      if (distance < 2.05 && shotSpeed > 5) {
+      const saveCooldown = this.saveCooldown.get(player) || 0;
+      const attackingOwnGoal = player.team === 'lime'
+        ? velocity.x < -2
+        : velocity.x > 2;
+      if (distance < 1.8 && shotSpeed > 4.5 && attackingOwnGoal && saveCooldown <= 0) {
         const direction = player.team === 'lime' ? 1 : -1;
         this.game.ball.owner = null;
         this.game.ball.body.setLinvel({
@@ -140,6 +198,7 @@ export class TeamAI {
           y: 2.2,
           z: THREE.MathUtils.clamp(-ballPosition.z * .8, -4, 4)
         }, true);
+        this.saveCooldown.set(player, 1.4);
         this.game.hud.showStatus('SAVE');
         this.game.cameraSystem.impact(.12);
         return;

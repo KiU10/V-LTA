@@ -62,7 +62,8 @@ export class Court {
       this.scene.add(crossbar);
 
       const netDepth = 1.35;
-      const backX = x - side * netDepth;
+      // The goal net extends behind the goal line, outside the court.
+      const backX = x + side * netDepth;
       const points = [];
       for (let z = -2.8; z <= 2.8 + .001; z += .35) {
         points.push(new THREE.Vector3(x, .02, z), new THREE.Vector3(backX, .02, z));

@@ -8,6 +8,7 @@ export class Ball {
     this.owner = null;
     this.airTime = 0;
     this.releaseGrace = 0;
+    this.stuckTime = 0;
     const texture = this.createFootballTexture();
     this.mesh = new THREE.Group();
     const shell = new THREE.Mesh(
@@ -95,6 +96,7 @@ export class Ball {
 
   reset() {
     this.owner = null;
+    this.stuckTime = 0;
     if (this.body) {
       this.body.setTranslation({ x: 0, y: .34, z: 0 }, true);
       this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -154,6 +156,12 @@ export class Ball {
       this.mesh.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
       const velocity = this.body.linvel();
       const speed = Math.hypot(velocity.x, velocity.z);
+      if (!this.owner && speed < .18 && p.y < .5) {
+        this.stuckTime += dt;
+        if (this.stuckTime > 7) this.reset();
+      } else {
+        this.stuckTime = Math.max(0, this.stuckTime - dt);
+      }
       this.trail.material.opacity = THREE.MathUtils.lerp(
         this.trail.material.opacity,
         this.owner ? 0 : THREE.MathUtils.clamp(speed / 28, 0, .28),
@@ -200,10 +208,18 @@ export class Ball {
 
   applyImpulse(direction, verticalScale = 1) {
     if (!this.body) return;
+    const speedScale = Math.hypot(direction.x, direction.z) || 1;
+    const normalizedX = direction.x / speedScale;
+    const normalizedZ = direction.z / speedScale;
     this.body.setLinvel({
       x: direction.x * verticalScale,
       y: THREE.MathUtils.clamp(direction.y * 3.5 + 1.2, 1.2, 5),
       z: direction.z * verticalScale
+    }, true);
+    this.body.setAngvel({
+      x: normalizedZ * 10,
+      y: normalizedX * 1.8,
+      z: -normalizedX * 10
     }, true);
   }
 }

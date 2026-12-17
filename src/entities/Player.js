@@ -115,8 +115,8 @@ export class Player {
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const direction = forward.multiplyScalar(inputY).add(right.multiplyScalar(inputX));
     if (direction.lengthSq() > 1) direction.normalize();
-    const speed = sprinting ? 6.2 : 4.1;
-    this.velocity.lerp(direction.multiplyScalar(speed), 1 - Math.exp(-12 * dt));
+    const speed = sprinting ? 7.4 : 5.1;
+    this.velocity.lerp(direction.multiplyScalar(speed), 1 - Math.exp(-9 * dt));
     this.group.position.addScaledVector(this.velocity, dt);
     this.constrain();
     if (direction.lengthSq() > .01) this.group.rotation.y = Math.atan2(this.velocity.x, this.velocity.z);
@@ -137,7 +137,10 @@ export class Player {
   }
 
   constrain() {
-    this.group.position.x = THREE.MathUtils.clamp(this.group.position.x, -12.2, 12.2);
+    const inGoalOpening = Math.abs(this.group.position.z) < 3.25;
+    const minX = inGoalOpening ? -12.55 : -12.2;
+    const maxX = inGoalOpening ? 12.55 : 12.2;
+    this.group.position.x = THREE.MathUtils.clamp(this.group.position.x, minX, maxX);
     this.group.position.z = THREE.MathUtils.clamp(this.group.position.z, -7.2, 7.2);
   }
 
@@ -169,11 +172,13 @@ export class Player {
       this.rightLeg.rotation.x = -Math.sin(phase * Math.PI * 4) * .5;
     } else {
       this.torso.rotation.z = THREE.MathUtils.lerp(this.torso.rotation.z, 0, .15);
-      const swing = Math.sin(this.animTime) * Math.min(moving * .12, .75);
+      const swing = Math.sin(this.animTime) * Math.min(moving * .15, .82);
       this.leftLeg.rotation.x = swing;
       this.rightLeg.rotation.x = -swing;
       this.leftArm.rotation.x = -swing * .65;
       this.rightArm.rotation.x = swing * .65;
+      this.torso.rotation.x = THREE.MathUtils.lerp(this.torso.rotation.x, moving > 1 ? .04 : 0, .12);
+      this.group.position.y = THREE.MathUtils.lerp(this.group.position.y, moving > 1 ? Math.abs(Math.sin(this.animTime)) * .025 : 0, .22);
     }
   }
 }

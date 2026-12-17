@@ -52,17 +52,26 @@ export class CameraSystem {
       this.camera.lookAt(start.clone().add(new THREE.Vector3(0, 1.1, 0)));
       if (phase >= 1) this.skillState.active = false;
     } else {
-      const eye = player.group.position.clone().add(new THREE.Vector3(0, 1.72, 0));
+      const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+      const eye = player.group.position.clone()
+        .add(new THREE.Vector3(0, 3.05, 0))
+        .addScaledVector(forward, -5.8);
+      eye.y += this.pitch * 2.2;
       if (this.shake > 0) {
         eye.x += (Math.random() - .5) * this.shake;
         eye.y += (Math.random() - .5) * this.shake;
         this.shake *= Math.exp(-12 * dt);
       }
       this.camera.position.lerp(eye, 1 - Math.exp(-18 * dt));
-      const target = eye.clone();
-      target.x -= Math.sin(this.yaw) * Math.cos(this.pitch);
-      target.y += Math.sin(this.pitch);
-      target.z -= Math.cos(this.yaw) * Math.cos(this.pitch);
+      const target = player.group.position.clone()
+        .add(new THREE.Vector3(0, 1.45, 0))
+        .addScaledVector(forward, 2.2);
+      if (ball?.position) {
+        const ballPosition = ball.position();
+        const ballLead = ballPosition.clone().lerp(player.group.position, .35);
+        target.lerp(ballLead.add(new THREE.Vector3(0, .75, 0)), .22);
+      }
+      target.y += this.pitch * 1.4;
       this.camera.lookAt(target);
       this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 74, .15);
       this.camera.updateProjectionMatrix();
