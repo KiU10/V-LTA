@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadGLB } from '../assets/assetLoader.js';
 
 export class Player {
   constructor(scene, position, color, team, number, isGoalkeeper = false) {
@@ -16,6 +17,7 @@ export class Player {
     this.skillType = 0;
     this.animTime = 0;
     this.createModel(color);
+    this.installUploadedModel();
     scene.add(this.group);
   }
 
@@ -102,6 +104,29 @@ export class Player {
     const limb = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 3, 6), material);
     limb.castShadow = true;
     return limb;
+  }
+
+  installUploadedModel() {
+    loadGLB('/models/low-poly-soccer-player.glb').then(({ scene }) => {
+      scene.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(scene);
+      const size = bounds.getSize(new THREE.Vector3());
+      const center = bounds.getCenter(new THREE.Vector3());
+      scene.scale.setScalar(2.25 / Math.max(size.y, size.x, size.z));
+      scene.position.set(-center.x * scene.scale.x, -bounds.min.y * scene.scale.y, -center.z * scene.scale.z);
+      scene.traverse((item) => {
+        if (item.isMesh) {
+          item.castShadow = true;
+          item.receiveShadow = true;
+        }
+      });
+      this.group.add(scene);
+      for (const child of [...this.group.children]) {
+        if (child !== scene && child !== this.selectionRing) child.visible = false;
+      }
+    }).catch((error) => {
+      console.warn('Uploaded player model unavailable; keeping procedural fallback.', error);
+    });
   }
 
   reset(x, y, z) {

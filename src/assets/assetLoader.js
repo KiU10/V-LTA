@@ -1,7 +1,21 @@
-// External assets are intentionally not loaded at runtime.
-// The listed pages were verified, but this environment could not prove or
-// persistently download each GLB and inspect its final scene bounds.
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+const loader = new GLTFLoader();
+const cache = new Map();
+
+export function loadGLB(path) {
+  if (cache.has(path)) {
+    return cache.get(path).then((gltf) => ({ ...gltf, scene: gltf.scene.clone(true) }));
+  }
+  const promise = loader.loadAsync(path);
+  cache.set(path, promise);
+  return promise.then((gltf) => ({ ...gltf, scene: gltf.scene.clone(true) }));
+}
+
 export const ASSET_LIMITATIONS = Object.freeze({
-  externalAssets: [],
-  reason: 'No unverified external URLs or license claims are used; environment geometry is procedural.'
+  externalAssets: [
+    'dirty-soccer-ball.glb',
+    'low-poly-soccer-player.glb'
+  ],
+  reason: 'Uploaded GLB assets are stored locally under public/models.'
 });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadGLB } from '../assets/assetLoader.js';
 
 export class Ball {
   constructor(scene, physics, rapier) {
@@ -31,6 +32,29 @@ export class Ball {
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     scene.add(this.mesh);
+    this.installUploadedModel();
+  }
+
+  installUploadedModel() {
+    loadGLB('/models/dirty-soccer-ball.glb').then(({ scene }) => {
+      scene.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(scene);
+      const size = bounds.getSize(new THREE.Vector3());
+      const scale = .68 / Math.max(size.x, size.y, size.z);
+      scene.scale.setScalar(scale);
+      scene.position.set(0, 0, 0);
+      scene.traverse((item) => {
+        if (item.isMesh) {
+          item.castShadow = true;
+          item.receiveShadow = true;
+        }
+      });
+      this.mesh.children[0].visible = false;
+      if (this.mesh.children[1]) this.mesh.children[1].visible = false;
+      this.mesh.add(scene);
+    }).catch((error) => {
+      console.warn('Uploaded football model unavailable; keeping procedural fallback.', error);
+    });
   }
 
   createFootballTexture() {
